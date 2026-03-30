@@ -35,6 +35,7 @@ namespace ProjectCore.Infrastructure.Repositories
             CancellationToken cancellationToken)
         {
             return await _context.Users
+                .Include(x => x.UserRoles)
                 .FirstOrDefaultAsync(
                     x => x.UserName.Value == userName.Value,
                     cancellationToken);
@@ -45,6 +46,7 @@ namespace ProjectCore.Infrastructure.Repositories
             CancellationToken cancellationToken)
         {
             return await _context.Users
+                .Include(x => x.UserRoles)
                 .FirstOrDefaultAsync(
                     x => x.Email.Value == email.Value,
                     cancellationToken);

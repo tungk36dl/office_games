@@ -12,11 +12,23 @@ using ProjectCore.Infrastructure.Security;
 using ProjectCore.Presentation.API.Authentication;
 using ProjectCore.Presentation.API.Middleware;
 using ProjectCore.Presentation.API.Permissions;
+using Serilog;
 
 // Load .env file if exists
 Env.Load();
 
+// ========== Serilog Bootstrap ==========
+Log.Logger = new LoggerConfiguration()
+    .WriteTo.Console()
+    .CreateBootstrapLogger();
+
+Log.Information("Starting up application...");
+
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Host.UseSerilog((context, services, configuration) => configuration
+    .ReadFrom.Configuration(context.Configuration)
+    .ReadFrom.Services(services));
 
 // ========== Controllers ==========
 builder.Services.AddControllers();
@@ -116,17 +128,21 @@ using (var scope = app.Services.CreateScope())
     var services = scope.ServiceProvider;
     try
     {
+        Log.Information("Resolving SeedDataHandler from DI...");
         var seedDataHandler = services.GetRequiredService<SeedDataHandler>();
+        Log.Information("SeedDataHandler resolved. Starting SeedAsync...");
         await seedDataHandler.SeedAsync();
+        Log.Information("SeedAsync completed successfully.");
     }
     catch (Exception ex)
     {
-        var logger = services.GetRequiredService<ILogger<Program>>();
-        logger.LogError(ex, "Error seeding data on startup");
+        Log.Fatal(ex, "Seed data FAILED on startup");
     }
 }
 
 // ========== Middleware Pipeline ==========
+app.UseSerilogRequestLogging();
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();

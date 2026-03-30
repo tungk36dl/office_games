@@ -49,33 +49,40 @@ public sealed class SeedDataHandler
     public async Task SeedAsync(CancellationToken cancellationToken = default)
     {
         _logger.LogInformation("=== System Bootstrap Started ===");
+        _logger.LogInformation("Admin config: UserName={UserName}, Email={Email}, FullName={FullName}",
+            _adminSeedConfig.UserName, _adminSeedConfig.Email, _adminSeedConfig.FullName);
+        _logger.LogInformation("Admin role config: Name={RoleName}, Description={Description}",
+            _adminRoleSeedConfig.Name, _adminRoleSeedConfig.Description);
 
         await _unitOfWork.BeginTransactionAsync(cancellationToken);
+        _logger.LogInformation("Transaction started.");
 
         try
         {
             var systemUserId = SystemAccount.Id;
+            _logger.LogInformation("SystemAccount.Id = {SystemUserId}", systemUserId);
 
-            // 1️⃣ Sync permissions
+            // 1. Sync permissions
             await SyncPermissionsAsync(systemUserId, cancellationToken);
 
-            // 2️⃣ Ensure admin role
+            // 2. Ensure admin role
             var adminRole = await EnsureAdminRoleAsync(systemUserId, cancellationToken);
 
-            // 3️⃣ Ensure admin has all permissions
+            // 3. Ensure admin has all permissions
             await EnsureAdminHasAllPermissionsAsync(adminRole, systemUserId, cancellationToken);
 
-            // 4️⃣ Ensure admin user
+            // 4. Ensure admin user
             await EnsureAdminUserAsync(adminRole.Id, systemUserId, cancellationToken);
 
+            _logger.LogInformation("Committing transaction...");
             await _unitOfWork.CommitAsync(cancellationToken);
 
-            _logger.LogInformation("=== System Bootstrap Completed ===");
+            _logger.LogInformation("=== System Bootstrap Completed Successfully ===");
         }
         catch (Exception ex)
         {
+            _logger.LogError(ex, "System bootstrap FAILED - rolling back transaction");
             await _unitOfWork.RollbackAsync(cancellationToken);
-            _logger.LogError(ex, "System bootstrap failed – rollback executed");
             throw;
         }
     }
@@ -85,27 +92,49 @@ public sealed class SeedDataHandler
 
     private async Task SyncPermissionsAsync(Guid systemUserId, CancellationToken ct)
     {
-        var scanned = _permissionScanner.Scan();
+        _logger.LogInformation("[Step 1/4] Scanning permissions from API controllers...");
+
+        var scanned = _permissionScanner.Scan().ToList();
+        _logger.LogInformation("Scanner found {Count} permission(s) from controllers.", scanned.Count);
 
         foreach (var p in scanned)
         {
-            if (await _permissionRepository.ExistsAsync(p.Module, p.Action, ct))
-                continue;
-
-            await _permissionRepository.AddAsync(
-                new Permission(Guid.NewGuid(), p.Module, p.Action, systemUserId),
-                ct);
+            _logger.LogDebug("  Scanned: {Module}.{Action}", p.Module, p.Action);
         }
+
+        var newCount = 0;
+        foreach (var p in scanned)
+        {
+            if (await _permissionRepository.ExistsAsync(p.Module, p.Action, ct))
+            {
+                _logger.LogDebug("  Permission {Module}.{Action} already exists, skipping.", p.Module, p.Action);
+                continue;
+            }
+
+            var permission = new Permission(Guid.NewGuid(), p.Module, p.Action, systemUserId);
+            await _permissionRepository.AddAsync(permission, ct);
+            newCount++;
+            _logger.LogInformation("  + Created permission: {Module}.{Action} (Id={Id})", p.Module, p.Action, permission.Id);
+        }
+
+        _logger.LogInformation("[Step 1/4] Done. {NewCount} new permission(s) created, {ExistingCount} already existed.",
+            newCount, scanned.Count - newCount);
     }
 
     // ========================== ROLE ==========================
 
     private async Task<Role> EnsureAdminRoleAsync(Guid systemUserId, CancellationToken ct)
     {
+        _logger.LogInformation("[Step 2/4] Ensuring admin role '{RoleName}'...", _adminRoleSeedConfig.Name);
+
         var roleName = new RoleName(_adminRoleSeedConfig.Name);
 
         var role = await _roleRepository.GetByNameAsync(roleName, ct);
-        if (role != null) return role;
+        if (role != null)
+        {
+            _logger.LogInformation("[Step 2/4] Admin role already exists (Id={RoleId}). Skipping creation.", role.Id);
+            return role;
+        }
 
         role = new Role(
             Guid.NewGuid(),
@@ -114,41 +143,69 @@ public sealed class SeedDataHandler
             systemUserId);
 
         await _roleRepository.AddAsync(role, ct);
+        _logger.LogInformation("[Step 2/4] Created admin role '{RoleName}' (Id={RoleId}).", roleName.Value, role.Id);
         return role;
     }
 
-    // ========================== ROLE → PERMISSION ==========================
+    // ========================== ROLE -> PERMISSION ==========================
 
     private async Task EnsureAdminHasAllPermissionsAsync(
         Role adminRole,
         Guid systemUserId,
         CancellationToken ct)
     {
-        var allPermissions = await _permissionRepository.GetAllAsync(ct);
+        _logger.LogInformation("[Step 3/4] Assigning all permissions to admin role (Id={RoleId})...", adminRole.Id);
 
-        foreach (var p in allPermissions)
+        var allPermissions = await _permissionRepository.GetAllAsync(ct);
+        var permissionList = allPermissions.ToList();
+        _logger.LogInformation("  Total permissions in DB: {Count}", permissionList.Count);
+        _logger.LogInformation("  Admin role currently has {Count} permission(s).", adminRole.RolePermissions.Count);
+
+        var addedCount = 0;
+        foreach (var p in permissionList)
         {
+            var hadBefore = adminRole.RolePermissions.Count;
             adminRole.AddPermission(p.Id, systemUserId);
+            if (adminRole.RolePermissions.Count > hadBefore)
+            {
+                addedCount++;
+                _logger.LogDebug("  + Assigned: {Module}.{Action}", p.Module, p.Action);
+            }
         }
 
         _roleRepository.Update(adminRole);
+        _logger.LogInformation("[Step 3/4] Done. {AddedCount} new permission(s) assigned, {SkippedCount} already assigned.",
+            addedCount, permissionList.Count - addedCount);
     }
 
     // ========================== USER ==========================
 
     private async Task EnsureAdminUserAsync(Guid adminRoleId, Guid systemUserId, CancellationToken ct)
     {
+        _logger.LogInformation("[Step 4/4] Ensuring admin user '{UserName}'...", _adminSeedConfig.UserName);
+
         var userName = new UserName(_adminSeedConfig.UserName);
 
         var existing = await _userRepository.GetByUserNameAsync(userName, ct);
         if (existing != null)
         {
-            // Ensure user has admin role
+            _logger.LogInformation("  Admin user already exists (Id={UserId}). Ensuring role assignment...", existing.Id);
+            _logger.LogInformation("  User currently has {Count} role(s).", existing.UserRoles.Count);
+
+            var hadRole = existing.UserRoles.Any(ur => ur.RoleId == adminRoleId);
             existing.AssignRole(adminRoleId, systemUserId);
             _userRepository.Update(existing);
+
+            if (hadRole)
+                _logger.LogInformation("  Admin role already assigned. No changes.");
+            else
+                _logger.LogInformation("  + Admin role assigned to existing user.");
+
+            _logger.LogInformation("[Step 4/4] Done (existing user).");
             return;
         }
 
+        _logger.LogInformation("  Admin user not found. Creating new admin user...");
         var hash = _passwordHasher.Hash(_adminSeedConfig.Password);
 
         var admin = new User(
@@ -164,10 +221,13 @@ public sealed class SeedDataHandler
                 new FullName(_adminSeedConfig.FullName),
                 null, null, null, null, null,
                 systemUserId);
+            _logger.LogInformation("  Set FullName: {FullName}", _adminSeedConfig.FullName);
         }
 
         admin.AssignRole(adminRoleId, systemUserId);
+        _logger.LogInformation("  + Admin role assigned to new user.");
 
         await _userRepository.AddAsync(admin, ct);
+        _logger.LogInformation("[Step 4/4] Done. Created admin user '{UserName}' (Id={UserId}).", userName.Value, admin.Id);
     }
 }

@@ -72,7 +72,7 @@ public class User : DomainEntity<Guid>
     public void AssignRole(Guid roleId, Guid assignedBy)
     {
         if (_userRoles.Any(x => x.RoleId == roleId))
-            throw new UserAlreadyHasRoleException();
+            return;
 
         _userRoles.Add(new UserRole(Id, roleId, assignedBy));
     }
