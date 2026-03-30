@@ -226,7 +226,7 @@ namespace ProjectCore.Infrastructure.Migrations
 
             modelBuilder.Entity("ProjectCore.Domain.Entities.Role", b =>
                 {
-                    b.OwnsOne("ProjectCore.Domain.ValueObjects.RoleName", "Name", b1 =>
+                    b.OwnsOne("ProjectCore.Domain.ValueObjects.Role.RoleName", "Name", b1 =>
                         {
                             b1.Property<Guid>("RoleId")
                                 .HasColumnType("uniqueidentifier");

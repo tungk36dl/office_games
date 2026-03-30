@@ -33,7 +33,6 @@ namespace ProjectCore.Infrastructure
             services.AddScoped<IUnitOfWork, UnitOfWork>();
             services.AddScoped<IPermissionQueryRepository, PermissionQueryRepository>();
             services.AddScoped<IPasswordHasher, BCryptPasswordHasher>();
-
             // Đăng ký configuration từ appsettings/.env
             // Đọc từ environment variables (ưu tiên) hoặc appsettings
             services.AddSingleton<IAdminSeedConfig>(sp =>

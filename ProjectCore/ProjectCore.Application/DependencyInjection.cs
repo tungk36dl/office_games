@@ -14,6 +14,7 @@ using ProjectCore.Application.UseCases.Roles.Commands.DeleteRole;
 using ProjectCore.Application.UseCases.Roles.Queries.GetRoleById;
 using ProjectCore.Application.UseCases.Roles.Queries.GetDataRoles;
 using ProjectCore.Application.UseCases.SeedData;
+using ProjectCore.Application.UseCases.Permissions.Scan;
 
 namespace ProjectCore.Application
 {

@@ -1,0 +1,147 @@
+using System.Text;
+using DotNetEnv;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;
+using ProjectCore.Application;
+using ProjectCore.Application.Common.Security;
+using ProjectCore.Application.UseCases.Permissions.Scan;
+using ProjectCore.Application.UseCases.SeedData;
+using ProjectCore.Infrastructure;
+using ProjectCore.Infrastructure.Security;
+using ProjectCore.Presentation.API.Authentication;
+using ProjectCore.Presentation.API.Middleware;
+
+// Load .env file if exists
+Env.Load();
+
+var builder = WebApplication.CreateBuilder(args);
+
+// ========== Controllers ==========
+builder.Services.AddControllers();
+
+// ========== Swagger/OpenAPI ==========
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(options =>
+{
+    options.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "ProjectCore API",
+        Version = "v1",
+        Description = "API for ProjectCore - User & Role Management"
+    });
+
+    // JWT Bearer auth in Swagger
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Type = SecuritySchemeType.Http,
+        Scheme = "Bearer",
+        BearerFormat = "JWT",
+        In = ParameterLocation.Header,
+        Description = "Enter your JWT token"
+    });
+
+    options.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
+        {
+            new OpenApiSecurityScheme
+            {
+                Reference = new OpenApiReference
+                {
+                    Type = ReferenceType.SecurityScheme,
+                    Id = "Bearer"
+                }
+            },
+            Array.Empty<string>()
+        }
+    });
+});
+
+// ========== JWT Authentication ==========
+var jwtSettings = builder.Configuration.GetSection("JwtSettings");
+builder.Services.Configure<JwtSettings>(jwtSettings);
+
+var secretKey = jwtSettings["SecretKey"]!;
+var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey));
+
+builder.Services.AddAuthentication(options =>
+{
+    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+})
+.AddJwtBearer(options =>
+{
+    options.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuer = true,
+        ValidateAudience = true,
+        ValidateLifetime = true,
+        ValidateIssuerSigningKey = true,
+        ValidIssuer = jwtSettings["Issuer"],
+        ValidAudience = jwtSettings["Audience"],
+        IssuerSigningKey = key,
+        ClockSkew = TimeSpan.Zero // No tolerance for token expiry
+    };
+});
+
+builder.Services.AddAuthorization();
+
+// ========== CORS ==========
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("NextJs", policy =>
+    {
+        policy.WithOrigins("http://localhost:3000")
+              .AllowAnyHeader()
+              .AllowAnyMethod()
+              .AllowCredentials();
+    });
+});
+
+// ========== Application & Infrastructure DI ==========
+builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddApplication();
+
+// ========== API-specific services ==========
+builder.Services.AddScoped<IPasswordHasher, BCryptPasswordHasher>();
+builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
+builder.Services.AddScoped<IPermissionScanner>();
+var app = builder.Build();
+
+// ========== Seed Data ==========
+using (var scope = app.Services.CreateScope())
+{
+    var services = scope.ServiceProvider;
+    try
+    {
+        var seedDataHandler = services.GetRequiredService<SeedDataHandler>();
+        await seedDataHandler.SeedAsync();
+    }
+    catch (Exception ex)
+    {
+        var logger = services.GetRequiredService<ILogger<Program>>();
+        logger.LogError(ex, "Error seeding data on startup");
+    }
+}
+
+// ========== Middleware Pipeline ==========
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint("/swagger/v1/swagger.json", "ProjectCore API v1");
+    });
+}
+
+app.UseMiddleware<ExceptionMiddleware>();
+
+app.UseHttpsRedirection();
+app.UseCors("NextJs");
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapControllers();
+
+app.Run();
