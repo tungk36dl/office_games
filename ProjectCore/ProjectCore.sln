@@ -9,8 +9,6 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ProjectCore.Application", "
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ProjectCore.Infrastructure", "ProjectCore.Infrastructure\ProjectCore.Infrastructure.csproj", "{45FD6D41-4D48-4C4F-BACB-0650173DC7B9}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ProjectCore.Presentation.MVC", "ProjectCore.Presentation.MVC\ProjectCore.Presentation.MVC.csproj", "{4476F738-AFFF-4585-8894-7810630BDBF9}"
-EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ProjectCore.Presentation.API", "ProjectCore.Presentation.API\ProjectCore.Presentation.API.csproj", "{80651806-92F8-4B88-A4F7-AA92748A05FE}"
 EndProject
 Global
@@ -59,18 +57,6 @@ Global
 		{45FD6D41-4D48-4C4F-BACB-0650173DC7B9}.Release|x64.Build.0 = Release|Any CPU
 		{45FD6D41-4D48-4C4F-BACB-0650173DC7B9}.Release|x86.ActiveCfg = Release|Any CPU
 		{45FD6D41-4D48-4C4F-BACB-0650173DC7B9}.Release|x86.Build.0 = Release|Any CPU
-		{4476F738-AFFF-4585-8894-7810630BDBF9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{4476F738-AFFF-4585-8894-7810630BDBF9}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{4476F738-AFFF-4585-8894-7810630BDBF9}.Debug|x64.ActiveCfg = Debug|Any CPU
-		{4476F738-AFFF-4585-8894-7810630BDBF9}.Debug|x64.Build.0 = Debug|Any CPU
-		{4476F738-AFFF-4585-8894-7810630BDBF9}.Debug|x86.ActiveCfg = Debug|Any CPU
-		{4476F738-AFFF-4585-8894-7810630BDBF9}.Debug|x86.Build.0 = Debug|Any CPU
-		{4476F738-AFFF-4585-8894-7810630BDBF9}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{4476F738-AFFF-4585-8894-7810630BDBF9}.Release|Any CPU.Build.0 = Release|Any CPU
-		{4476F738-AFFF-4585-8894-7810630BDBF9}.Release|x64.ActiveCfg = Release|Any CPU
-		{4476F738-AFFF-4585-8894-7810630BDBF9}.Release|x64.Build.0 = Release|Any CPU
-		{4476F738-AFFF-4585-8894-7810630BDBF9}.Release|x86.ActiveCfg = Release|Any CPU
-		{4476F738-AFFF-4585-8894-7810630BDBF9}.Release|x86.Build.0 = Release|Any CPU
 		{80651806-92F8-4B88-A4F7-AA92748A05FE}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{80651806-92F8-4B88-A4F7-AA92748A05FE}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{80651806-92F8-4B88-A4F7-AA92748A05FE}.Debug|x64.ActiveCfg = Debug|Any CPU

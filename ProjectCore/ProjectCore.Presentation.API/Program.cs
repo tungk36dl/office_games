@@ -11,6 +11,7 @@ using ProjectCore.Infrastructure;
 using ProjectCore.Infrastructure.Security;
 using ProjectCore.Presentation.API.Authentication;
 using ProjectCore.Presentation.API.Middleware;
+using ProjectCore.Presentation.API.Permissions;
 
 // Load .env file if exists
 Env.Load();
@@ -106,7 +107,7 @@ builder.Services.AddApplication();
 // ========== API-specific services ==========
 builder.Services.AddScoped<IPasswordHasher, BCryptPasswordHasher>();
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
-builder.Services.AddScoped<IPermissionScanner>();
+builder.Services.AddScoped<IPermissionScanner, ApiPermissionScanner>();
 var app = builder.Build();
 
 // ========== Seed Data ==========
