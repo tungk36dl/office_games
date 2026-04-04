@@ -10,6 +10,8 @@ namespace ProjectCore.Domain.ValueObjects.Role
     {
         public string Value { get; }
 
+        private RoleName() { Value = default!; }
+
         public RoleName(string value)
         {
             if (string.IsNullOrWhiteSpace(value))

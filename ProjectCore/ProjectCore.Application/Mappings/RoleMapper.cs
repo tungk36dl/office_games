@@ -12,17 +12,18 @@ namespace ProjectCore.Application.Mappings
     {
         public static RoleDto ToDto(Role role)
         {
-            if (role == null) return null;
+            ArgumentNullException.ThrowIfNull(role);
             return new RoleDto
             {
                 Id = role.Id,
                 Name = role.Name.ToString(),
                 Description = role.Description,
+                PermissionIds = role.RolePermissions.Select(rp => rp.PermissionId).ToList(),
+                Status = role.Status.ToString(),
                 CreatedBy = role.CreatedBy,
                 CreatedDate = role.CreatedDate,
                 UpdatedBy = role.UpdatedBy,
-                UpdatedDate = role.UpdatedDate,
-                PermissionIds = role.RolePermissions.Select(rp => rp.PermissionId).ToList()
+                UpdatedDate = role.UpdatedDate
             };
         }
     }

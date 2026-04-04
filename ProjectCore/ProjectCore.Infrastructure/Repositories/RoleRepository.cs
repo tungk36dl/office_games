@@ -54,6 +54,7 @@ namespace ProjectCore.Infrastructure.Repositories
         {
             return await _context.Roles
                 .Include(x => x.RolePermissions)
+                .AsNoTracking()
                 .ToListAsync(cancellationToken);
         }
 

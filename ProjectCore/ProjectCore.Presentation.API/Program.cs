@@ -31,7 +31,23 @@ builder.Host.UseSerilog((context, services, configuration) => configuration
     .ReadFrom.Services(services));
 
 // ========== Controllers ==========
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .ConfigureApiBehaviorOptions(options =>
+    {
+        // Override default validation error response (ProblemDetails → ApiResponse)
+        options.InvalidModelStateResponseFactory = context =>
+        {
+            var errors = context.ModelState
+                .Where(e => e.Value?.Errors.Count > 0)
+                .SelectMany(e => e.Value!.Errors.Select(err => err.ErrorMessage))
+                .ToList();
+
+            var response = ProjectCore.Presentation.API.Models.Responses
+                .ApiResponse.Fail("Validation failed", errors);
+
+            return new Microsoft.AspNetCore.Mvc.BadRequestObjectResult(response);
+        };
+    });
 
 // ========== Swagger/OpenAPI ==========
 builder.Services.AddEndpointsApiExplorer();

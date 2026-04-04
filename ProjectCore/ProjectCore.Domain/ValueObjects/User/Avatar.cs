@@ -10,6 +10,8 @@ namespace ProjectCore.Domain.ValueObjects.User
     {
         public string Value { get; }
 
+        private Avatar() { Value = default!; }
+
         private Avatar(string value)
         {
             Value = value;

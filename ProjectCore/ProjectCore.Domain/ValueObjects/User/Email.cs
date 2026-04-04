@@ -12,15 +12,19 @@ namespace ProjectCore.Domain.ValueObjects.User
     {
         public string Value { get; }
 
+        private Email() { Value = default!; }
+
         public Email(string value)
         {
             if (string.IsNullOrWhiteSpace(value))
                 throw new ArgumentException("Email is required.");
 
-            if (!IsValid(value))
+            var normalized = value.Trim().ToLowerInvariant();
+
+            if (!IsValid(normalized))
                 throw new ArgumentException("Invalid email format.");
 
-            Value = value.Trim().ToLowerInvariant();
+            Value = normalized;
         }
 
         public static bool IsValid(string email)
@@ -37,8 +41,6 @@ namespace ProjectCore.Domain.ValueObjects.User
         }
 
         public override string ToString() => Value;
-
-
     }
 
 }

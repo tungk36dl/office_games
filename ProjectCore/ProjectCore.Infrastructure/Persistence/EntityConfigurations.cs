@@ -112,111 +112,110 @@ public sealed class PermissionConfiguration
                .HasMaxLength(500)
                .IsRequired(false);
     }
+}
 
-    public sealed class UserConfiguration
+public sealed class UserConfiguration
     : BaseEntityConfiguration<User, Guid>
+{
+    public override void Configure(EntityTypeBuilder<User> builder)
     {
-        public override void Configure(EntityTypeBuilder<User> builder)
+        base.Configure(builder);
+
+        // ===== TABLE =====
+        builder.ToTable("Users");
+
+        // ===== ID =====
+        builder.Property(x => x.Id)
+               .ValueGeneratedNever();
+
+        // ===== PASSWORD =====
+        builder.Property(x => x.PasswordHash)
+               .IsRequired()
+               .HasMaxLength(500);
+
+        // ===== VALUE OBJECTS =====
+
+        // UserName
+        builder.OwnsOne(x => x.UserName, u =>
         {
-            base.Configure(builder);
+            u.Property(p => p.Value)
+             .HasColumnName("UserName")
+             .IsRequired()
+             .HasMaxLength(100);
+        });
 
-            // ===== TABLE =====
-            builder.ToTable("Users");
+        // Email
+        builder.OwnsOne(x => x.Email, e =>
+        {
+            e.Property(p => p.Value)
+             .HasColumnName("Email")
+             .IsRequired()
+             .HasMaxLength(150);
 
-            // ===== ID =====
-            builder.Property(x => x.Id)
-                   .ValueGeneratedNever();
+            e.HasIndex(p => p.Value).IsUnique();
+        });
 
+        // FullName (nullable)
+        builder.OwnsOne(x => x.FullName, f =>
+        {
+            f.Property(p => p.Value)
+             .HasColumnName("FullName")
+             .HasMaxLength(150);
+        });
 
-            // ===== PASSWORD =====
-            builder.Property(x => x.PasswordHash)
-                   .IsRequired()
-                   .HasMaxLength(500);
+        // PhoneNumber (nullable)
+        builder.OwnsOne(x => x.PhoneNumber, p =>
+        {
+            p.Property(x => x.Value)
+             .HasColumnName("PhoneNumber")
+             .HasMaxLength(20);
+        });
 
-            // ===== VALUE OBJECTS =====
+        // Avatar (nullable)
+        builder.OwnsOne(x => x.Avatar, a =>
+        {
+            a.Property(p => p.Value)
+             .HasColumnName("Avatar")
+             .HasMaxLength(500);
+        });
 
-            // UserName
-            builder.OwnsOne(x => x.UserName, u =>
-            {
-                u.Property(p => p.Value)
-                 .HasColumnName("UserName")
-                 .IsRequired()
-                 .HasMaxLength(100);
-            });
+        // ===== ENUM =====
+        builder.Property(x => x.Gender)
+               .HasConversion<string>()
+               .HasMaxLength(20);
 
-            // Email
-            builder.OwnsOne(x => x.Email, e =>
-            {
-                e.Property(p => p.Value)
-                 .HasColumnName("Email")
-                 .IsRequired()
-                 .HasMaxLength(150);
+        // ===== SIMPLE FIELDS =====
+        builder.Property(x => x.Address)
+               .HasMaxLength(255);
 
-                e.HasIndex(p => p.Value).IsUnique();
-            });
+        builder.Property(x => x.DateOfBirth)
+               .HasColumnType("date");
 
-            // FullName (nullable)
-            builder.OwnsOne(x => x.FullName, f =>
-            {
-                f.Property(p => p.Value)
-                 .HasColumnName("FullName")
-                 .HasMaxLength(150);
-            });
+        // ===== RELATIONSHIP =====
+        builder.HasMany(x => x.UserRoles)
+               .WithOne()
+               .HasForeignKey(x => x.UserId)
+               .OnDelete(DeleteBehavior.Cascade);
 
-            // PhoneNumber (nullable)
-            builder.OwnsOne(x => x.PhoneNumber, p =>
-            {
-                p.Property(x => x.Value)
-                 .HasColumnName("PhoneNumber")
-                 .HasMaxLength(20);
-            });
-
-            // Avatar (nullable)
-            builder.OwnsOne(x => x.Avatar, a =>
-            {
-                a.Property(p => p.Value)
-                 .HasColumnName("Avatar")
-                 .HasMaxLength(500);
-            });
-
-            // ===== ENUM =====
-            builder.Property(x => x.Gender)
-                   .HasConversion<string>()
-                   .HasMaxLength(20);
-
-            // ===== SIMPLE FIELDS =====
-            builder.Property(x => x.Address)
-                   .HasMaxLength(255);
-
-            builder.Property(x => x.DateOfBirth)
-                   .HasColumnType("date");
-
-            // ===== RELATIONSHIP =====
-            builder.HasMany(x => x.UserRoles)
-                   .WithOne()
-                   .HasForeignKey(x => x.UserId)
-                   .OnDelete(DeleteBehavior.Cascade);
-
-            // ===== GLOBAL FILTER (OPTIONAL) =====
-            builder.HasQueryFilter(x => x.Status == EntityStatus.Active);
-        }
+        // ===== GLOBAL FILTER (OPTIONAL) =====
+        builder.HasQueryFilter(x => x.Status == EntityStatus.Active);
     }
+}
 
-    public sealed class UserRoleConfiguration
-        : IEntityTypeConfiguration<UserRole>
+public sealed class UserRoleConfiguration
+    : IEntityTypeConfiguration<UserRole>
+{
+    public void Configure(EntityTypeBuilder<UserRole> builder)
     {
-        public void Configure(EntityTypeBuilder<UserRole> builder)
-        {
-            builder.ToTable("UserRoles");
+        builder.ToTable("UserRoles");
 
-            builder.HasKey(x => new { x.UserId, x.RoleId });
+        builder.HasKey(x => new { x.UserId, x.RoleId });
 
-            builder.Property(x => x.AssignedAt)
-                   .IsRequired();
+        builder.Property(x => x.AssignedAt)
+               .IsRequired();
 
-            builder.Property(x => x.AssignedBy)
-                   .IsRequired();
-        }
+        builder.Property(x => x.AssignedBy)
+               .IsRequired();
     }
 }
 

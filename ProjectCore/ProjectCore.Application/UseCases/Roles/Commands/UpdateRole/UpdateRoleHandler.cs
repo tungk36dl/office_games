@@ -30,7 +30,7 @@ namespace ProjectCore.Application.UseCases.Roles.Commands.UpdateRole
                 command.Description,
                 command.UpdatedBy
             );
-            _roleRepository.Update(role);
+            // No _roleRepository.Update() needed — entity is already tracked by EF.
             await _unitOfWork.SaveChangesAsync(cancellationToken);
         }
     }

@@ -9,8 +9,8 @@ namespace ProjectCore.Domain.Entities
         public RoleName Name { get; private set; }
         public string? Description { get; private set; }
 
-        private readonly List<RolePermission> _permissions = new();
-        public IReadOnlyCollection<RolePermission> RolePermissions => _permissions.AsReadOnly();
+        private readonly List<RolePermission> _rolePermissions = new();
+        public IReadOnlyCollection<RolePermission> RolePermissions => _rolePermissions.AsReadOnly();
 
         protected Role() { }
 
@@ -26,39 +26,30 @@ namespace ProjectCore.Domain.Entities
             Description = description;
         }
 
-        public void UpdateDetails(string? name, string? description,  Guid updatedBy)
+        public void UpdateDetails(string? name, string? description, Guid updatedBy)
         {
             if (!string.IsNullOrWhiteSpace(name))
             {
                 Name = new RoleName(name);
             }
-            Description = description;
-            SetUpdatedBy(updatedBy);
-            SetUpdatedDate(DateTime.UtcNow);
-        }
-        public void SetUpdatedDate(DateTime updatedDate)
-        {
-            UpdatedDate = updatedDate;
-        }
-
-        public void SetUpdatedBy(Guid updatedBy)
-        {
-            UpdatedBy = updatedBy;
+            if (description is not null)
+                Description = description;
+            MarkUpdated(updatedBy);
         }
 
         public void AddPermission(Guid permissionId, Guid createdBy)
         {
-            if (_permissions.Any(x => x.PermissionId == permissionId))
+            if (_rolePermissions.Any(x => x.PermissionId == permissionId))
                 return;
 
-            _permissions.Add(new RolePermission(Id, permissionId, createdBy));
+            _rolePermissions.Add(new RolePermission(Id, permissionId, createdBy));
         }
 
         public void RemovePermission(Guid permissionId)
         {
-            var permission = _permissions.FirstOrDefault(x => x.PermissionId == permissionId);
+            var permission = _rolePermissions.FirstOrDefault(x => x.PermissionId == permissionId);
             if (permission != null)
-                _permissions.Remove(permission);
+                _rolePermissions.Remove(permission);
         }
     }
 

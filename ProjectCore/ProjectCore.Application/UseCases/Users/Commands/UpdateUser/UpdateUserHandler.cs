@@ -52,7 +52,8 @@ namespace ProjectCore.Application.UseCases.Users.Commands.UpdateUser
                 command.UpdatedBy
             );
 
-            _userRepository.Update(user);
+            // No _userRepository.Update() needed — entity is already tracked by EF.
+            // Calling Update() cascades Modified state to child entities → DbUpdateConcurrencyException.
             await _unitOfWork.SaveChangesAsync(cancellationToken);
         }
     }

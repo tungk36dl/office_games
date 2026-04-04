@@ -14,7 +14,7 @@ namespace ProjectCore.Application.UseCases.Roles.Commands.CreateRole
     public class CreateRoleHandler
     {
         private readonly IRoleRepository _roleRepository;
-        public readonly IUnitOfWork _unitOfWork;
+        private readonly IUnitOfWork _unitOfWork;
         public CreateRoleHandler(
             IRoleRepository roleRepository,
             IUnitOfWork unitOfWork)

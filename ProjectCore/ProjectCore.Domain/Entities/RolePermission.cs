@@ -15,13 +15,13 @@ namespace ProjectCore.Domain.Entities
             PermissionId = permissionId;
         }
 
-        internal RolePermission(Guid roleId, Guid permissionId, Guid createdBy) 
+        internal RolePermission(Guid roleId, Guid permissionId, Guid createdBy)
         {
             Id = Guid.NewGuid();
             RoleId = roleId;
             PermissionId = permissionId;
             CreatedBy = createdBy;
-
+            CreatedDate = DateTime.UtcNow;
         }
     }
 

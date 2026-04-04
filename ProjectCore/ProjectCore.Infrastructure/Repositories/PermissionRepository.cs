@@ -27,7 +27,9 @@ namespace ProjectCore.Infrastructure.Repositories
 
         public async Task<IEnumerable<Permission>> GetAllAsync(CancellationToken ct = default)
         {
-            return await _context.Permissions.ToListAsync(ct);
+            return await _context.Permissions
+                .AsNoTracking()
+                .ToListAsync(ct);
         }
     }
 }

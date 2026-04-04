@@ -3,7 +3,6 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ProjectCore.Application.UseCases.Users.Commands.Login;
-using ProjectCore.Domain.Exceptions;
 using ProjectCore.Presentation.API.Authentication;
 using ProjectCore.Presentation.API.Models.Requests;
 using ProjectCore.Presentation.API.Models.Responses;
@@ -36,51 +35,46 @@ public class AuthController : ControllerBase
         [FromBody] LoginRequest request,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            var result = await _loginUserHandler.Handle(
-                new LoginUserCommand
-                {
-                    UserNameOrEmail = request.UserNameOrEmail,
-                    Password = request.Password
-                },
-                cancellationToken);
-
-            var accessToken = _jwtTokenService.GenerateAccessToken(
-                result.UserId,
-                result.UserName,
-                result.Email,
-                result.Permissions);
-
-            var refreshToken = _jwtTokenService.GenerateRefreshToken();
-
-            // Store refresh token
-            _refreshTokens[refreshToken] = new RefreshTokenEntry
+        var result = await _loginUserHandler.Handle(
+            new LoginUserCommand
             {
-                UserId = result.UserId,
+                UserNameOrEmail = request.UserNameOrEmail,
+                Password = request.Password
+            },
+            cancellationToken);
+
+        var accessToken = _jwtTokenService.GenerateAccessToken(
+            result.UserId,
+            result.UserName,
+            result.Email,
+            result.Permissions);
+
+        var refreshToken = _jwtTokenService.GenerateRefreshToken();
+
+        // Store refresh token
+        _refreshTokens[refreshToken] = new RefreshTokenEntry
+        {
+            UserId = result.UserId,
+            UserName = result.UserName,
+            Email = result.Email,
+            Permissions = result.Permissions,
+            ExpiresAt = DateTime.UtcNow.AddDays(7)
+        };
+
+        var response = new LoginResponse
+        {
+            AccessToken = accessToken,
+            RefreshToken = refreshToken,
+            User = new AuthUserInfo
+            {
+                Id = result.UserId,
                 UserName = result.UserName,
                 Email = result.Email,
-                Permissions = result.Permissions,
-                ExpiresAt = DateTime.UtcNow.AddDays(7)
-            };
+                Permissions = result.Permissions
+            }
+        };
 
-            return Ok(ApiResponse<object>.Ok(new
-            {
-                accessToken,
-                refreshToken,
-                user = new
-                {
-                    id = result.UserId,
-                    userName = result.UserName,
-                    email = result.Email,
-                    permissions = result.Permissions
-                }
-            }, "Login successful"));
-        }
-        catch (InvalidLoginException)
-        {
-            return Unauthorized(ApiResponse.Fail("Invalid username/email or password"));
-        }
+        return Ok(ApiResponse<LoginResponse>.Ok(response, "Login successful"));
     }
 
     /// <summary>
@@ -118,11 +112,13 @@ public class AuthController : ControllerBase
             ExpiresAt = DateTime.UtcNow.AddDays(7)
         };
 
-        return Ok(ApiResponse<object>.Ok(new
+        var response = new RefreshTokenResponse
         {
-            accessToken = newAccessToken,
-            refreshToken = newRefreshToken
-        }, "Token refreshed"));
+            AccessToken = newAccessToken,
+            RefreshToken = newRefreshToken
+        };
+
+        return Ok(ApiResponse<RefreshTokenResponse>.Ok(response, "Token refreshed"));
     }
 
     /// <summary>
@@ -137,13 +133,15 @@ public class AuthController : ControllerBase
         var email = User.FindFirstValue(ClaimTypes.Email);
         var permissions = User.FindAll("permission").Select(c => c.Value).ToList();
 
-        return Ok(ApiResponse<object>.Ok(new
+        var response = new AuthUserInfo
         {
-            id = userId,
-            userName,
-            email,
-            permissions
-        }));
+            Id = Guid.Parse(userId!),
+            UserName = userName!,
+            Email = email!,
+            Permissions = permissions
+        };
+
+        return Ok(ApiResponse<AuthUserInfo>.Ok(response));
     }
 
     /// <summary>

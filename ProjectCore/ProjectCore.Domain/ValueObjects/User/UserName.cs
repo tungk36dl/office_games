@@ -10,6 +10,8 @@ namespace ProjectCore.Domain.ValueObjects.User
     {
         public string Value { get; }
 
+        private UserName() { Value = default!; }
+
         public UserName(string value)
         {
             if (string.IsNullOrWhiteSpace(value))

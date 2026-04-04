@@ -72,6 +72,7 @@ namespace ProjectCore.Infrastructure.Repositories
         public Task<User?> GetByUserNameOrEmailAsync(string userNameOrEmail, CancellationToken cancellationToken = default)
         {
             return _context.Users
+                .Include(x => x.UserRoles)
                 .FirstOrDefaultAsync(x => x.UserName.Value == userNameOrEmail || x.Email.Value == userNameOrEmail, cancellationToken);
         }
 
@@ -89,6 +90,7 @@ namespace ProjectCore.Infrastructure.Repositories
         {
             return await _context.Users
                 .Include(x => x.UserRoles)
+                .AsNoTracking()
                 .ToListAsync(cancellationToken);
         }
 

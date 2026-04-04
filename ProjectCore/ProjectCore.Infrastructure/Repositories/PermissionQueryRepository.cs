@@ -18,15 +18,17 @@ namespace ProjectCore.Infrastructure.Repositories
             Guid userId,
             CancellationToken cancellationToken)
         {
-            return await (
-                from ur in _context.UserRoles
-                join rp in _context.RolePermissions on ur.RoleId equals rp.RoleId
-                join p in _context.Permissions on rp.PermissionId equals p.Id
+            var codeValues = await (
+                from ur in _context.UserRoles.AsNoTracking()
+                join rp in _context.RolePermissions.AsNoTracking() on ur.RoleId equals rp.RoleId
+                join p in _context.Permissions.AsNoTracking() on rp.PermissionId equals p.Id
                 where ur.UserId == userId
-                select p.Code
+                select p.Code.Value
             )
             .Distinct()
             .ToListAsync(cancellationToken);
+
+            return codeValues.Select(v => new PermissionCode(v)).ToList();
         }
     }
 

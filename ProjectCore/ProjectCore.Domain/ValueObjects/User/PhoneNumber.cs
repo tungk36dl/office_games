@@ -11,6 +11,8 @@ namespace ProjectCore.Domain.ValueObjects.User
     {
         public string Value { get; }
 
+        private PhoneNumber() { Value = default!; }
+
         private static readonly Regex PhoneRegex =
             new(@"^(0|\+84)[0-9]{9}$");
 

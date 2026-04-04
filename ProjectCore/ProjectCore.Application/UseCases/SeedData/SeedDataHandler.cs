@@ -64,12 +64,20 @@ public sealed class SeedDataHandler
 
             // 1. Sync permissions
             await SyncPermissionsAsync(systemUserId, cancellationToken);
+            // Flush permissions to DB (within transaction) so they can be queried in step 3
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+            _logger.LogInformation("Flushed permissions to DB.");
 
             // 2. Ensure admin role
             var adminRole = await EnsureAdminRoleAsync(systemUserId, cancellationToken);
+            // Flush role to DB so Update() in step 3 won't change state from Added to Modified
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+            _logger.LogInformation("Flushed admin role to DB.");
 
             // 3. Ensure admin has all permissions
             await EnsureAdminHasAllPermissionsAsync(adminRole, systemUserId, cancellationToken);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+            _logger.LogInformation("Flushed role-permissions to DB.");
 
             // 4. Ensure admin user
             await EnsureAdminUserAsync(adminRole.Id, systemUserId, cancellationToken);
@@ -173,7 +181,11 @@ public sealed class SeedDataHandler
             }
         }
 
-        _roleRepository.Update(adminRole);
+        // Do NOT call _roleRepository.Update() here.
+        // adminRole is already tracked by EF (loaded via GetByNameAsync or AddAsync).
+        // DbContext.Update() would cascade Modified state to new RolePermission entities,
+        // causing them to be UPDATEd instead of INSERTed → DbUpdateConcurrencyException.
+        // EF change tracker auto-detects the new RolePermissions on SaveChanges.
         _logger.LogInformation("[Step 3/4] Done. {AddedCount} new permission(s) assigned, {SkippedCount} already assigned.",
             addedCount, permissionList.Count - addedCount);
     }
@@ -194,7 +206,8 @@ public sealed class SeedDataHandler
 
             var hadRole = existing.UserRoles.Any(ur => ur.RoleId == adminRoleId);
             existing.AssignRole(adminRoleId, systemUserId);
-            _userRepository.Update(existing);
+            // Do NOT call _userRepository.Update() - entity is already tracked by EF.
+            // Same reason as step 3: Update() cascades Modified state to new UserRole.
 
             if (hadRole)
                 _logger.LogInformation("  Admin role already assigned. No changes.");

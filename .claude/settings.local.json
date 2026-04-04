@@ -9,7 +9,9 @@
       "Bash(dotnet restore:*)",
       "Bash(npm install:*)",
       "Bash(npx next:*)",
-      "Bash(xargs -I {} basename {})"
+      "Bash(xargs -I {} basename {})",
+      "Bash(npx tsc:*)",
+      "Bash(xargs grep:*)"
     ]
   }
 }
